@@ -1,0 +1,64 @@
+# Smells Phishy
+
+**Is this email legit?** A phishing checker for your inbox.
+
+A browser-based tool that checks whether an email is likely legitimate or phishing. Drop in a saved email (`.eml` or Outlook `.msg`) and it returns a **legitimacy score from 0 to 100%** on a red-to-green bar, plus a checklist explaining every result.
+
+**Privacy by design:** all analysis runs locally in your browser. No email content is uploaded or sent anywhere.
+
+## Why I built it
+
+Working IT support at a managed service provider, I regularly get asked "is this email legit?" Spam filters catch most junk, but the ones that get through are the ones people ask about. This tool turns that judgment into a repeatable checklist that a non-technical person can read.
+
+## What it checks
+
+| Area | Checks |
+|---|---|
+| **Sender authentication** | SPF, DKIM and DMARC results from the `Authentication-Results` header; Microsoft 365 composite auth; spam-filter verdicts |
+| **Sender identity** | Display-name brand impersonation (e.g. "Microsoft 365" from a random domain), lookalike/typosquat domains (`rnicrosoft`, `paypa1`), punycode domains, Reply-To redirection to free webmail, fake "RE:" threads |
+| **Links** | Link text that shows one address but goes to another, raw IP links, URL shorteners, free hosting often used for phishing, direct file downloads, unencrypted HTTP. Unwraps Microsoft Safe Links and Google redirects |
+| **Attachments** | Risky file types, double extensions (`invoice.pdf.html`), files whose contents don't match their name (file signature check), Office macros, password-protected archives, HTML attachments with sign-in forms, PDFs with JavaScript. Shows the SHA-256 hash with a VirusTotal lookup link (hash only, never the file) |
+| **Wording** | Urgency, credential requests, bank-detail changes, gift cards, generic greetings, CEO-fraud style "quick favor" asks |
+
+### Scoring
+
+The score starts at 100 and each finding subtracts points weighted by severity:
+
+- **75–100%**: looks legitimate
+- **45–74%**: suspicious, verify before acting
+- **0–44%**: likely phishing or malicious
+
+If the original headers are missing (for example a normal forward, or an Outlook item saved from Sent Items), the score is capped because the sender can't be verified.
+
+## How to use it
+
+1. Save the suspicious email:
+   - **Gmail:** open the email, ⋮ menu, *Download message*
+   - **Outlook on the web / new Outlook:** open the email, ⋯ menu, *Save as* or *Download*
+   - **Classic Outlook:** drag the email to your desktop to save a `.msg`
+2. Drop the file onto the page (or paste the raw source).
+3. Read the score and checklist.
+
+Tip: don't double-click a saved suspicious `.eml`. That opens it in your mail app just like the original.
+
+## How it works
+
+- Plain HTML, CSS and JavaScript in a single `index.html`. No build step, no server.
+- A custom MIME parser decodes headers, multipart bodies, base64 and quoted-printable content.
+- Attachments are inspected as raw bytes (file signatures, ZIP directory entries, PDF keywords) and never opened or executed.
+- Outlook `.msg` files are read with the open-source [msgreader](https://github.com/HiraokaHyperTools/msgreader) library (pinned version), then converted to standard `.eml` format so the same checks apply. Includes a small decompressor for Outlook's compressed-RTF bodies.
+
+## Limitations
+
+- It's a rules-based heuristic, not a guarantee. A well-crafted scam that passes authentication can still score fairly high, so "suspicious" always means *verify with the sender through a known phone number or channel*.
+- No live reputation lookups yet (domain age, URL reputation) and no attachment sandboxing.
+
+## Roadmap
+
+- [ ] Small backend (serverless function) for VirusTotal hash/URL lookups and domain-age checks
+- [ ] Sandbox API integration for attachments
+- [ ] Exportable report for sending results back to the person who asked
+
+## Built with
+
+Designed and built with the help of [Claude](https://claude.ai) (Anthropic) as a learning project.
