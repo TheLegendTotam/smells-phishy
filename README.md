@@ -61,6 +61,23 @@ Tip: don't double-click a saved suspicious `.eml`. That opens it in your mail ap
 
 ## Testing
 
+### Regression test: score every sample in one command
+
+Put saved emails (`.eml` or `.msg`) in a `samples/` folder; it's ignored by git, so real emails never get published. Then run:
+
+```
+node tools/test-samples.mjs
+```
+
+It scores the four built-in demos and every file in `samples/` with the real site code, in a hidden Chrome or Edge window, and compares each score with `tools/expected-scores.json`. It reports `same`, `score changed`, `VERDICT CHANGED` or `new` for each email, and exits with an error if anything changed.
+
+- **After changing the checks:** run it to make sure a fix for one scam didn't quietly change other results.
+- **When a change is intended, or after adding new samples:** run `node tools/test-samples.mjs --update` to save the current scores as the new expected results.
+
+It needs Node.js and Chrome or Edge (set `CHROME=<path>` if neither is found), plus an internet connection for `.msg` files.
+
+### What has been tested
+
 - **Built-in samples:** the page includes four sample emails (phishing, suspicious, invoice scam, clean) that exercise every check, including SPF/DKIM/DMARC.
 - **Outlook `.msg`:** tested with sample files from the msgreader project's [test folder](https://github.com/HiraokaHyperTools/msgreader/tree/master/test) (`Simple.msg`, `htmlLink.msg`, `attachmentFiles.msg`, `Attach sample eml received.msg`, `msgInMsg.msg`). All opened and were analyzed without errors, including attachments and an email nested inside an email. These samples have no authentication results, so they all score at the 72% cap. A real `.msg` received from the internet hasn't been tested yet.
 - Sample `.eml` and `.msg` files are kept out of the repository by `.gitignore`.

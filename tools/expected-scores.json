@@ -1,0 +1,46 @@
+{
+  "demo: phish": {
+    "score": 2,
+    "verdict": "phishing"
+  },
+  "demo: sus": {
+    "score": 60,
+    "verdict": "suspicious"
+  },
+  "demo: bec": {
+    "score": 30,
+    "verdict": "phishing"
+  },
+  "demo: clean": {
+    "score": 98,
+    "verdict": "legit"
+  },
+  "Attach sample eml received.msg": {
+    "score": 72,
+    "verdict": "suspicious"
+  },
+  "Simple.msg": {
+    "score": 72,
+    "verdict": "suspicious"
+  },
+  "attachmentFiles.msg": {
+    "score": 72,
+    "verdict": "suspicious"
+  },
+  "cloud1.eml": {
+    "score": 2,
+    "verdict": "phishing"
+  },
+  "cloud2.eml": {
+    "score": 2,
+    "verdict": "phishing"
+  },
+  "htmlLink.msg": {
+    "score": 72,
+    "verdict": "suspicious"
+  },
+  "msgInMsg.msg": {
+    "score": 72,
+    "verdict": "suspicious"
+  }
+}

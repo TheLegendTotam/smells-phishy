@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smells Phishy sample test</title>
+<style>
+body{font:14px/1.5 system-ui,sans-serif;margin:24px;color:#111}
+table{border-collapse:collapse}th,td{text-align:left;padding:4px 12px;border-bottom:1px solid #ddd}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.bad{color:#c4102c;font-weight:600}.mid{color:#9a5600;font-weight:600}.ok{color:#0b7a4b;font-weight:600}
+iframe{display:none}
+</style>
+</head>
+<body>
+<!-- Local test page for tools/test-samples.mjs. It loads the real index.html in a hidden frame and scores
+     every built-in demo plus every .eml/.msg file in samples/, using exactly the code visitors run. -->
+<h1>Sample scores</h1>
+<p id="status">Running…</p>
+<table><thead><tr><th>Email</th><th>Score</th><th>Verdict</th><th>Top reason</th></tr></thead><tbody id="rows"></tbody></table>
+<pre id="out" hidden></pre>
+<iframe id="app" src="../index.html"></iframe>
+<script>
+const band=s=>s>=75?'legit':s>=45?'suspicious':'phishing';
+const cls={legit:'ok',suspicious:'mid',phishing:'bad'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+(async()=>{
+  const out=[];
+  try{
+    const f=document.getElementById('app');
+    if(!f.contentWindow.EC)await new Promise(r=>f.addEventListener('load',r,{once:true}));
+    const w=f.contentWindow,EC=w.EC;
+    const tests=Object.keys(EC.SAMPLES).map(k=>({name:'demo: '+k,run:()=>EC.analyze(EC.SAMPLES[k]())}));
+    const list=await (await fetch('/__samples')).json();
+    for(const n of list)tests.push({name:n,run:async()=>{
+      const buf=new Uint8Array(await (await fetch('/samples/'+encodeURIComponent(n))).arrayBuffer());
+      // same as the page's own file loader: Outlook files are recognized by their first bytes, others read byte for byte
+      if(buf[0]===0xD0&&buf[1]===0xCF&&buf[2]===0x11&&buf[3]===0xE0){const u=new w.Uint8Array(buf.length);u.set(buf); // must be created inside the app's frame
+        const m=await EC.msgToEml(u);return EC.analyze(m.eml,{noHeaders:m.noHeaders})}
+      let s='';for(let i=0;i<buf.length;i+=8192)s+=String.fromCharCode.apply(null,buf.subarray(i,i+8192));
+      return EC.analyze(s)}});
+    for(const t of tests){let row;
+      try{const r=await t.run();row={name:t.name,score:r.score,verdict:band(r.score),reason:(r.why[0]||'').slice(0,140)}}
+      catch(e){row={name:t.name,score:null,verdict:'error',reason:String(e&&e.message||e)}}
+      out.push(row);
+      document.getElementById('rows').insertAdjacentHTML('beforeend','<tr><td>'+esc(row.name)+'</td><td class="n">'+(row.score??'–')+'</td><td class="'+(cls[row.verdict]||'bad')+'">'+esc(row.verdict)+'</td><td>'+esc(row.reason)+'</td></tr>')}
+    document.getElementById('status').textContent=out.length+' emails scored.';
+  }catch(e){out.push({name:'(runner)',score:null,verdict:'error',reason:String(e&&e.message||e)});document.getElementById('status').textContent='Runner error: '+e.message}
+  const o=document.getElementById('out');o.textContent=JSON.stringify(out);o.dataset.done='1';
+})();
+</script>
+</body>
+</html>
