@@ -197,8 +197,16 @@ td.v{overflow-wrap:anywhere}
 pre.body{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 Inter,system-ui,sans-serif;background:var(--zone);padding:14px;border-radius:8px;max-height:420px;overflow:auto;margin:10px 0 0}
 details.sec summary{cursor:pointer;font-family:"Space Grotesk",sans-serif;font-size:20px;font-weight:600;min-height:32px}
 .empty{color:var(--mut);margin:0}
+.pv{display:block;width:100%;height:160px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.pv[hidden]{display:none}
 @media(max-width:600px){table{font-size:14px}th,td{padding:8px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}.stack tr.grp{display:table-row;border:0}td.k{white-space:normal}}
 </style>
+  <section class="sec">
+    <h2>Email preview</h2>
+    <p class="lede" id="pvnote">Pick a sample or drop in an email to see it here.</p>
+    <iframe id="pv" class="pv" title="Email preview (links and internet images are switched off)" sandbox="allow-same-origin" referrerpolicy="no-referrer" hidden></iframe>
+  </section>
+
   <section class="sec">
     <h2>Checklist</h2>
     <p class="lede" id="tally">Each check feeds the score. Failures count most.</p>
@@ -457,7 +465,13 @@ const analyze=async(raw,opts={})=>{
   const rec=msg.hs.filter(h=>h[0]==='received').map(h=>h[1]);let ip='';
   for(let i=rec.length-1;i>=0&&!ip;i--){for(const m of rec[i].matchAll(/\[(\d{1,3}(?:\.\d{1,3}){3})\]/g)){if(!/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(m[1])){ip=m[1];break}}}
   const info=[['From',msg.get('from')],['Reply-To',msg.get('reply-to')],['Return-Path',msg.get('return-path')],['To',msg.get('to')],['Subject',subject],['Date',msg.get('date')],['Origin IP',ip]].filter(x=>x[1]);
-  return {score,subject,rows,why,conf,info,links,atts,body}};
+  // preview: the HTML body plus images carried inside the email (cid:), never anything remote
+  const cids={};for(const l of ls){const id=(l.get('content-id')||'').trim().replace(/^<|>$/g,'').toLowerCase();let mt=(l.type||'').toLowerCase();
+    if(!/^image\//.test(mt)){const e=(fname(l).match(/\.(png|jpe?g|gif|webp|bmp)$/i)||[])[1];if(e)mt='image/'+e.toLowerCase().replace('jpg','jpeg')}
+    if(id&&/^image\/(png|jpe?g|gif|webp|bmp)$/.test(mt)){const u=bytesOf(l);if(u.length&&u.length<=3e6)cids[id]='data:'+mt+';base64,'+b64enc(u).replace(/\n/g,'')}}
+  const useHtml=html.length<=2e6&&(strip(html).trim()||/<img\b/i.test(html)); // a body with no visible text (e.g. links rebuilt from Outlook RTF) falls back to plain text
+  const preview={html:useHtml?html:'',text:plain.slice(0,200000),cids};
+  return {score,subject,rows,why,conf,info,links,atts,body,preview}};
 
 /* ---------- samples ---------- */
 const le=(v,b)=>Array.from({length:b},(_,i)=>v>>(8*i)&255);
@@ -526,7 +540,8 @@ const msgToEmlFields=(fd,getAtt,depth=0)=>{
       P.push('Content-Type: message/rfc822\nContent-Disposition: attachment; filename="'+safeName((a.name||a.fileName||'embedded')+'.eml')+'"\nContent-Transfer-Encoding: base64\n\n'+utf8b64(inner.eml));continue}
     const g=getAtt(a);if(!g||!g.content)continue;const name=safeName(g.fileName||a.fileName||a.fileNameShort);
     const mt=/^[\w.+-]+\/[\w.+-]+$/.test(a.attachMimeTag||'')?a.attachMimeTag:'application/octet-stream';
-    P.push('Content-Type: '+mt+'; name="'+name+'"\nContent-Disposition: attachment; filename="'+name+'"\nContent-Transfer-Encoding: base64\n\n'+b64enc(u8(g.content)))}catch(e){}}
+    const cid=String(a.pidContentId||a.contentId||'').replace(/[^\w.@$+-]/g,'');
+    P.push('Content-Type: '+mt+'; name="'+name+'"\nContent-Disposition: attachment; filename="'+name+'"\n'+(cid?'Content-ID: <'+cid+'>\n':'')+'Content-Transfer-Encoding: base64\n\n'+b64enc(u8(g.content)))}catch(e){}}
   const B='msgpart'+depth+Math.random().toString(36).slice(2,10);
   return {eml:H+'\nMIME-Version: 1.0\nContent-Type: multipart/mixed; boundary="'+B+'"\n\n'+P.map(x=>'--'+B+'\n'+x).join('\n')+'\n--'+B+'--\n',noHeaders:!has}};
 const msgToEml=async bytes=>{const MR=await loadMR();const r=new MR(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
@@ -545,6 +560,52 @@ const chip=s=>'<span class="chip '+s+'"><b aria-hidden="true">'+CH[s][1]+'</b>'+
 const defang=u=>u.replace(/^http/i,'hxxp').replace(/\./g,'[.]');
 const size=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';
 const say=t=>{$('#msg').textContent=t};
+
+/* ---------- Email preview ----------
+   The email is cleaned here, then shown in a sandboxed frame with scripts, forms and pop-ups off.
+   Links are disabled (hover shows where they go). Only images carried inside the email are shown;
+   anything from the internet is replaced by a placeholder, so the sender can't tell it was opened.
+   The page's Content-Security-Policy also applies inside the frame as a second layer. */
+const SAFE_IMG=/^data:image\/(png|jpe?g|gif|webp|bmp);base64,[a-z0-9+/=\s]+$/i;
+const PV_CSS='html,body{background:#fff;color:#111}body{margin:16px;font:15px/1.5 Arial,Helvetica,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}'+
+  '[data-sp-link]{color:#1a4fd8;text-decoration:underline;cursor:help}'+
+  '.sp-blocked{display:inline-flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;max-width:100%;min-width:90px;min-height:26px;padding:4px 8px;background:#eef0f3;color:#5b6270;border:1px dashed #b8bec9;border-radius:4px;font:12px/1.3 Arial,sans-serif;vertical-align:middle}'+
+  'pre.sp-text{white-space:pre-wrap;margin:0;font:15px/1.5 Arial,Helvetica,sans-serif}';
+const linkTitle=h=>'Goes to '+defang(h.length>200?h.slice(0,200)+'…':h)+' (links are switched off in this preview)';
+const cleanEmail=p=>{
+  let blocked=0,links=0;
+  const doc=new DOMParser().parseFromString((p.html||'').replace(/<base\b[^>]*>/gi,''),'text/html'); // an inert copy: nothing loads or runs while we clean it
+  doc.querySelectorAll('script,noscript,template,iframe,frame,frameset,object,embed,applet,link,meta,base,portal,title').forEach(e=>e.remove());
+  doc.querySelectorAll('video,audio,source,track,svg image,svg use,svg feImage').forEach(e=>{blocked++;e.remove()});
+  const css=s=>s.replace(/@import[^;]*;?/gi,'').replace(/url\s*\(\s*(['"]?)([^)'"]*)\1\s*\)/gi,(m,q,u)=>SAFE_IMG.test(u.trim())?m:(blocked++,'none')).replace(/expression\s*\(/gi,'(');
+  doc.querySelectorAll('style').forEach(s=>{s.textContent=css(s.textContent)});
+  for(const el of doc.querySelectorAll('*'))for(const at of [...el.attributes]){const n=at.name.toLowerCase();
+    const later=(n==='src'&&/^(img|input)$/i.test(el.tagName))||(n==='href'&&/^(a|area)$/i.test(el.tagName)); // handled separately below
+    if(n.startsWith('on')||(!later&&['srcset','background','action','formaction','ping','lowsrc','dynsrc','poster','xlink:href','href','http-equiv','src','data'].includes(n)))el.removeAttribute(at.name);
+    else if(n==='style')el.setAttribute('style',css(at.value))}
+  doc.querySelectorAll('a,area').forEach(a=>{const h=(a.getAttribute('href')||'').trim();['href','target','download'].forEach(x=>a.removeAttribute(x));
+    if(h&&h[0]!=='#'){links++;a.setAttribute('data-sp-link','');a.setAttribute('title',linkTitle(h))}});
+  doc.querySelectorAll('img,input[type=image]').forEach(img=>{let s=(img.getAttribute('src')||'').trim();
+    if(/^cid:/i.test(s)){const k=s.slice(4).replace(/^<|>$/g,'').toLowerCase();let d='';try{d=decodeURIComponent(k)}catch(e){}s=p.cids[k]||p.cids[d]||''}
+    if(s&&SAFE_IMG.test(s)){img.setAttribute('src',s.replace(/\s+/g,''));return}
+    if(!s){img.remove();return}
+    blocked++;const w=parseInt(img.getAttribute('width'))||0,h=parseInt(img.getAttribute('height'))||0;
+    if((w&&w<=3)||(h&&h<=3)){img.remove();return} // invisible tracking pixel: drop it
+    const ph=doc.createElement('span');ph.className='sp-blocked';ph.textContent=img.getAttribute('alt')?'Image blocked: '+img.getAttribute('alt').slice(0,80):'Image from the internet blocked';
+    if(w)ph.style.width=Math.min(w,640)+'px';if(h)ph.style.height=Math.min(h,400)+'px';img.replaceWith(ph)});
+  doc.querySelectorAll('input,button,select,textarea').forEach(e=>e.setAttribute('disabled',''));
+  const st=doc.createElement('style');st.textContent=PV_CSS;doc.head.prepend(st);
+  return {html:'<!DOCTYPE html>'+doc.documentElement.outerHTML,blocked,links}};
+const textEmail=t=>{let links=0;const h=esc(t).replace(/\bhttps?:\/\/[^\s<>"']+/gi,u=>{links++;return '<span data-sp-link title="'+esc(linkTitle(u.replace(/&amp;/g,'&')))+'">'+u+'</span>'});
+  return {html:'<!DOCTYPE html><html><head><style>'+PV_CSS+'</style></head><body><pre class="sp-text">'+h+'</pre></body></html>',blocked:0,links}};
+const showPreview=p=>{const f=$('#pv'),note=$('#pvnote');
+  if(!p||(!p.html.trim()&&!p.text.trim())){f.hidden=true;f.removeAttribute('srcdoc');note.textContent='This email has no message content to preview.';return}
+  const c=p.html.trim()?cleanEmail(p):textEmail(p.text);f.hidden=false;f.style.height='160px';
+  f.onload=()=>{try{const d=f.contentDocument;f.style.height=Math.min(Math.max(d.documentElement.scrollHeight+4,120),720)+'px'}catch(e){f.style.height='480px'}};
+  f.srcdoc=c.html;
+  note.textContent='Shown roughly as a mail app would show it. Scripts and forms are off, and links are switched off'+(c.links?' (hover over one to see where it really goes)':'')+'.'+
+    (c.blocked?' '+c.blocked+' image'+(c.blocked===1?'':'s')+' from the internet '+(c.blocked===1?'was':'were')+' blocked, so the sender can\'t tell you opened it.':'')};
+
 const render=(r,label)=>{
   const v=r.score>=75?['ok','Seems legit. No red flags found.']:r.score>=45?['mid','Suspicious: verify before acting']:['bad','Likely phishing or malicious'];
   $('#verdict').className='verdict '+v[0];$('#vlab').textContent=v[1];$('#pct').textContent=r.score;
@@ -558,7 +619,8 @@ const render=(r,label)=>{
   $('#info').innerHTML=r.info.map(([k,val])=>'<tr><td class="k">'+esc(k)+'</td><td class="v">'+esc(val)+'</td></tr>').join('')||'<tr><td class="empty">No headers found.</td></tr>';
   $('#links').innerHTML=r.links.length?'<div class="scroll"><table class="stack"><thead><tr><th>Shows</th><th>Really goes to</th><th>Flags</th></tr></thead><tbody>'+r.links.map(l=>'<tr><td>'+esc(l.text||'(plain web address)')+'</td><td><span class="url">'+esc(defang(l.url.length>160?l.url.slice(0,160)+'…':l.url))+'</span>'+(l.via?'<br><small>Unwrapped from '+esc(l.via)+'</small>':'')+'</td><td>'+(l.fl.length?'<ul class="flags">'+l.fl.map(f=>'<li>'+chip(f[0])+' '+esc(f[1])+'</li>').join('')+'</ul>':chip('pass'))+'</td></tr>').join('')+'</tbody></table></div>':'<p class="empty">No links found.</p>';
   $('#atts').innerHTML=r.atts.length?r.atts.map(a=>'<div class="att"><h3>'+esc(a.name)+'</h3><p class="meta">'+esc(size(a.size))+'. Contents look like: '+esc(a.kind)+'</p>'+(a.f.length?'<ul class="flags">'+a.f.map(f=>'<li>'+chip(f.st)+' '+esc(f.txt)+'</li>').join('')+'</ul>':'<p class="meta">'+chip('pass')+' Nothing unusual found.</p>')+(a.hash?'<div class="hash"><code>SHA-256 '+esc(a.hash)+'</code><button class="btn" type="button" data-copy="'+esc(a.hash)+'">Copy hash</button><a href="https://www.virustotal.com/gui/file/'+esc(a.hash)+'" target="_blank" rel="noopener noreferrer">Look up on VirusTotal</a></div>':'')+'</div>').join(''):'<p class="empty">No attachments.</p>';
-  $('#body').textContent=r.body?r.body.slice(0,8000)+(r.body.length>8000?'\n…':''):'(no message text)'};
+  $('#body').textContent=r.body?r.body.slice(0,8000)+(r.body.length>8000?'\n…':''):'(no message text)';
+  showPreview(r.preview)};
 const run=async(raw,label)=>{say('');try{render(await window.EC.analyze(raw),label)}catch(e){say('Couldn\'t read that as an email. '+e.message)}};
 const binStr=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return s};
 const load=async f=>{if(!f)return;const u=new Uint8Array(await f.arrayBuffer());

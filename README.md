@@ -20,6 +20,14 @@ Working IT support at a managed service provider, I regularly get asked "is this
 | **Attachments** | Risky file types, double extensions (`invoice.pdf.html`), files whose contents don't match their name (file signature check), Office macros, password-protected archives, HTML attachments with sign-in forms, PDFs with JavaScript. Shows the SHA-256 hash with a VirusTotal lookup link (hash only, never the file) |
 | **Wording** | Urgency, credential requests, bank-detail changes, gift cards, generic greetings, CEO-fraud style "quick favor" asks |
 
+### Email preview
+
+The report shows the email roughly as a mail app would, so you can see what the sender wanted you to see. It's built to be safe to open a scam with:
+
+- The email is cleaned first (scripts, embedded frames, forms and event handlers removed), then shown in a sandboxed frame with scripts, forms and pop-ups switched off.
+- Links are disabled. Hovering over one shows where it really goes, defanged.
+- Images carried inside the email are shown. Images loaded from the internet are replaced by a placeholder and tracking pixels are dropped, so the sender can't tell the email was opened.
+
 ### Scoring
 
 The score starts at 100 and each finding subtracts points weighted by severity:
