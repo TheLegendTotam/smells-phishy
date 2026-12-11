@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smells Phishy</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 14 78 42' stroke='%230b0d14' stroke-width='2.6' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M44 38H63M48 30.5v15M53 32v12M58 34v8' fill='none'/%3E%3Cpath d='M63 38 77 27.5 72.5 38 77 48.5Z' fill='%23b9c66e'/%3E%3Cpath d='M5 38C11 27 26 22.5 44 25.5L41 29.5 44 33.5 41 37.5 44 41.5 41 45.5 44 50.5C26 53.5 11 49 5 38Z' fill='%23b9c66e'/%3E%3Cpath d='M10 31.5l4.5 4.5M14.5 31.5 10 36' fill='none'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Smells Phishy is a browser-only email safety checker that answers is this email legit. Drop in a saved .eml or Outlook .msg file or paste an email's raw source and it scores how likely the message is legitimate on a red-to-green heat bar, then lists a pass, warn or fail checklist: SPF, DKIM and DMARC results, display-name spoofing, lookalike domains, reply-to tricks, mismatched or risky links, and attachment checks for disguised file types, macros and HTML sign-in forms. Also called a phishing checker, email header analyzer or suspicious email scanner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,16 +32,36 @@ button{font:inherit;cursor:pointer}
 <body>
 
 <style>
-.strip{background:var(--co);color:#fff;padding-block:22px 20px}
-.strip .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline;justify-content:space-between}
+.strip{background:var(--bg);color:var(--ink);padding-block:22px 20px;border-bottom:1px solid var(--line)}
+.strip .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:clamp(10px,1.6vw,16px)}
+.logo{width:clamp(70px,8vw,92px);height:auto;flex:none;overflow:visible;--fish:light-dark(#b9c66e,#8e9d4a);--rot:light-dark(#6e6a2a,#4a4818);--stink:light-dark(#5e8a1c,#a9cf5a)}
+.logo .stink path{animation:waft 3.2s ease-in-out infinite}
+.logo .stink path:nth-child(2){animation-delay:-1.1s}.logo .stink path:nth-child(3){animation-delay:-2.2s}
+@keyframes waft{0%,100%{transform:translateY(0);opacity:.95}50%{transform:translateY(-2.5px);opacity:.45}}
 .strip h1{font-size:clamp(30px,4vw,42px)}
-.strip p{margin:0;max-width:56ch;color:#dfe6ff}
-.strip h1 small{display:block;font:500 17px/1.3 Inter,sans-serif;letter-spacing:0;color:#dfe6ff;margin-top:6px}
-.strip p b{color:#fff;font-weight:600}
+.strip h1 span{color:var(--cot)}
+.strip h1 small{display:block;font:500 17px/1.3 Inter,sans-serif;letter-spacing:0;color:var(--mut);margin-top:6px}
+.strip p{margin:0;max-width:50ch;color:var(--mut);font-size:15px}
+.safe{display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:5px 11px;border-radius:8px;background:var(--zone);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px}
+.safe svg{color:var(--ok);flex:none}
 </style>
 <header class="strip band"><div class="in">
-<h1>Smells Phishy<small>Is this email legit? Find out before you click.</small></h1>
-<p>Drop in a saved email and get a legitimacy score with the reasons behind it. <b>Runs entirely in your browser. Nothing is uploaded.</b></p>
+<div class="brand">
+<svg class="logo" viewBox="0 0 80 60" aria-hidden="true" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+ <g class="stink" fill="none" stroke="var(--stink)" stroke-width="2.4"><path d="M20 17c-3-2.5 3-5 0-7.5s3-5 0-7.5"/><path d="M30 15c-3-2.5 3-5 0-7.5s3-5 0-7.5"/><path d="M40 17c-3-2.5 3-5 0-7.5s3-5 0-7.5"/></g>
+ <path d="M28 25 33 18.5 38 25" fill="var(--fish)"/>
+ <path d="M44 38H63M48 30.5v15M53 32v12M58 34v8" fill="none"/>
+ <path d="M63 38 77 27.5 72.5 38 77 48.5Z" fill="var(--fish)"/>
+ <path d="M5 38C11 27 26 22.5 44 25.5L41 29.5 44 33.5 41 37.5 44 41.5 41 45.5 44 50.5C26 53.5 11 49 5 38Z" fill="var(--fish)"/>
+ <path d="M5 38h6" fill="none"/>
+ <path d="M19 28.5c3.5 5 3.5 14 0 19" fill="none"/>
+ <path d="M10 31.5l4.5 4.5M14.5 31.5 10 36" fill="none"/>
+ <g fill="var(--rot)" stroke="none"><circle cx="30" cy="42" r="2.3"/><circle cx="35.5" cy="32.5" r="1.6"/><circle cx="25" cy="46.5" r="1.3"/><circle cx="38" cy="45" r="1.1"/></g>
+</svg>
+<h1>Smells <span>Phishy</span><small>Is this email legit? Find out before you click.</small></h1>
+</div>
+<p>Drop in a saved email and get a legitimacy score with the reasons behind it.<br><span class="safe"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Runs entirely in your browser. Nothing is uploaded.</span></p>
 </div></header>
 
 <style>
