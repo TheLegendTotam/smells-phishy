@@ -91,7 +91,7 @@ textarea{width:100%;min-height:150px;font:13px/1.4 ui-monospace,Consolas,monospa
 .btn:hover{background:color-mix(in srgb,var(--co) 10%,var(--bg))}
 .btn.solid:hover{background:#0d33b8}
 .samples p{margin:0 0 8px;font-weight:600}
-.samples div{display:flex;flex-wrap:wrap;gap:8px}
+.samples div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .samples .btn{flex:1 1 auto}
 .how h2{font-size:19px;margin-bottom:8px}
 .how dl{margin:0;display:grid;gap:8px;font-size:14px}
@@ -117,7 +117,7 @@ textarea{width:100%;min-height:150px;font:13px/1.4 ui-monospace,Consolas,monospa
   </section>
   <section class="panel samples" aria-label="Sample emails">
     <p>Try a sample</p>
-    <div><button class="btn" data-s="phish" type="button">Phishing</button><button class="btn" data-s="sus" type="button">Suspicious</button><button class="btn" data-s="clean" type="button">Clean</button></div>
+    <div><button class="btn" data-s="phish" type="button">Phishing</button><button class="btn" data-s="sus" type="button">Suspicious</button><button class="btn" data-s="bec" type="button">Invoice scam</button><button class="btn" data-s="clean" type="button">Clean</button></div>
   </section>
   <section class="panel how">
     <h2>Getting the original email</h2>
@@ -473,7 +473,11 @@ const SAMPLES={
   '--b1','Content-Type: text/html; charset=utf-8','','<p>Dear user,</p><p>Your Microsoft 365 password expires within 24 hours. Verify your account immediately or your mailbox will be suspended.</p><p><a href="http://185.234.72.19/o365/login.php">https://account.microsoft.com/security</a></p><p><a href="https://bit.ly/3kQx9Zp">Keep my current password</a></p>',
   '--b1','Content-Type: text/html; name="Invoice_4471.pdf.html"','Content-Disposition: attachment; filename="Invoice_4471.pdf.html"','Content-Transfer-Encoding: base64','',
   wrap76(btoa('<html><body><h2>Sign in to view your document</h2><form action="https://185.234.72.19/collect.php" method="post"><input name="login"><input type="password" name="pw"><button>Sign in</button></form><script>var u=atob("aHR0cHM6Ly9leGFtcGxlLmNvbQ==");<\/script></body></html>')),'--b1--',''].join('\n'),
- sus:()=>['Return-Path: <ap.billing.dept@gmail.com>','Received: from mail-sor-f41.google.com (mail-sor-f41.google.com [209.85.220.41]) by mx.example.net; Wed, 9 Dec 2026 15:02:11 -0500',
+ sus:()=>['Return-Path: <marcus.lee@harborpoint-advisors.com>','Received: from mail.harborpoint-advisors.com (mail.harborpoint-advisors.com [198.51.100.24]) by mx.example.net; Thu, 10 Dec 2026 10:41:07 -0500',
+  'Authentication-Results: mx.example.net; spf=pass smtp.mailfrom=harborpoint-advisors.com; dkim=pass header.d=harborpoint-advisors.com; dmarc=none header.from=harborpoint-advisors.com',
+  'From: Marcus Lee <marcus.lee@harborpoint-advisors.com>','To: you@example.com','Subject: Proposal for your review','Date: Thu, 10 Dec 2026 10:41:00 -0500','MIME-Version: 1.0','Content-Type: text/html; charset=utf-8','',
+  '<p>Hi,</p><p>Following up on our conversation, I\'ve shared the updated proposal with you. You\'ll need to verify your email to open it. Please review it within 24 hours so we can lock in this quarter\'s pricing.</p><p><a href="https://harborpoint-docs.web.app/view?doc=88213">View proposal</a></p><p><a href="https://bit.ly/4hPq2Lm">Download as PDF</a></p><p>Thanks,<br>Marcus Lee<br>Harborpoint Advisors</p>',''].join('\n'),
+ bec:()=>['Return-Path: <ap.billing.dept@gmail.com>','Received: from mail-sor-f41.google.com (mail-sor-f41.google.com [209.85.220.41]) by mx.example.net; Wed, 9 Dec 2026 15:02:11 -0500',
   'Authentication-Results: mx.example.net; spf=pass smtp.mailfrom=gmail.com; dkim=pass header.d=gmail.com; dmarc=pass (p=NONE) header.from=gmail.com',
   'From: Accounts Payable <ap.billing.dept@gmail.com>','Reply-To: ap.remittance@outlook.com','To: you@example.com','Subject: RE: Updated banking details for open invoices','Date: Wed, 9 Dec 2026 15:02:00 -0500','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="s1"','',
   '--s1','Content-Type: text/plain; charset=utf-8','','Hi,\n\nPlease note our bank details have changed. Use the new account on the attached remittance form for all open invoices and confirm once updated. We need this processed immediately to avoid a late fee.\n\nThanks,\nAccounts Payable',
@@ -483,7 +487,7 @@ const SAMPLES={
   'From: Steam <noreply@steampowered.com>','To: you@example.com','Subject: An item on your wishlist is on sale!','Date: Thu, 10 Dec 2026 13:00:00 -0500','List-Unsubscribe: <https://store.steampowered.com/account/emailoptout>','MIME-Version: 1.0','Content-Type: multipart/alternative; boundary="c1"','',
   '--c1','Content-Type: text/plain; charset=utf-8','','Hello,\n\nAn item on your Steam wishlist is now on sale. View your wishlist: https://store.steampowered.com/wishlist\n\nThe Steam Team',
   '--c1','Content-Type: text/html; charset=utf-8','','<p>Hello,</p><p>An item on your Steam wishlist is now on sale.</p><p><a href="https://store.steampowered.com/wishlist">View your wishlist</a></p><p><a href="https://store.steampowered.com/account/emailoptout">Unsubscribe</a></p>','--c1--',''].join('\n')};
-const NAMES={phish:'Sample phishing email',sus:'Sample suspicious email',clean:'Sample clean email'};
+const NAMES={phish:'Sample phishing email',sus:'Sample suspicious email',bec:'Sample invoice scam',clean:'Sample clean email'};
 /* ---------- Outlook .msg support ---------- */
 // The .msg container is read by the open-source msgreader library (pinned version, loaded from jsDelivr, runs locally).
 // Its fields are then re-packed into a standard .eml so every check above works unchanged.
@@ -569,7 +573,7 @@ const dz=$('#drop');
 dz.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
 window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
 $('#go').addEventListener('click',()=>{const t=$('#raw').value;if(!t.trim())return say('Paste the message source first.');run(t,'Pasted source')});
-document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>run(window.EC.SAMPLES[b.dataset.s](),{phish:'Sample phishing email',sus:'Sample suspicious email',clean:'Sample clean email'}[b.dataset.s])));
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>run(window.EC.SAMPLES[b.dataset.s](),{phish:'Sample phishing email',sus:'Sample suspicious email',bec:'Sample invoice scam',clean:'Sample clean email'}[b.dataset.s])));
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch(x){b.textContent='Copy failed'}setTimeout(()=>{b.textContent='Copy hash'},1600)});
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
 run(window.EC.SAMPLES.phish(),'Sample phishing email (not a real message)');

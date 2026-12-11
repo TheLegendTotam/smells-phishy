@@ -52,7 +52,7 @@ Tip: don't double-click a saved suspicious `.eml`. That opens it in your mail ap
 
 ## Testing
 
-- **Built-in samples:** the page includes three sample emails (phishing, suspicious, clean) that exercise every check, including SPF/DKIM/DMARC.
+- **Built-in samples:** the page includes four sample emails (phishing, suspicious, invoice scam, clean) that exercise every check, including SPF/DKIM/DMARC.
 - **Outlook `.msg`:** tested with sample files from the msgreader project's [test folder](https://github.com/HiraokaHyperTools/msgreader/tree/master/test) (`Simple.msg`, `htmlLink.msg`, `attachmentFiles.msg`, `Attach sample eml received.msg`, `msgInMsg.msg`). All opened and were analyzed without errors, including attachments and an email nested inside an email. These samples have no authentication results, so they all score at the 72% cap. A real `.msg` received from the internet hasn't been tested yet.
 - Sample `.eml` and `.msg` files are kept out of the repository by `.gitignore`.
 
