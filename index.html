@@ -153,6 +153,8 @@ textarea{width:100%;min-height:150px;font:13px/1.4 ui-monospace,Consolas,monospa
 .why li::before{content:"";position:absolute;left:4px;top:.55em;width:9px;height:9px;border-radius:50%;background:var(--vc)}
 .conf{margin:14px 0 0;padding:10px 12px;border-radius:8px;background:var(--zone);font-size:14px}
 .conf:empty{display:none}
+.caveat{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+.caveat b{color:var(--ink);font-weight:600}
 </style>
 <div class="report" id="report">
   <section class="verdict" id="verdict" aria-live="polite">
@@ -164,6 +166,7 @@ textarea{width:100%;min-height:150px;font:13px/1.4 ui-monospace,Consolas,monospa
     <div class="scale"><span>Likely malicious</span><span>Suspicious</span><span>Looks legit</span></div>
     <ul class="why" id="why"></ul>
     <p class="conf" id="conf"></p>
+    <p class="caveat" id="caveat" hidden><b>A high score isn't a guarantee.</b> If an email asks for money, a password or urgent action, check with the sender using a phone number or address you already know, not the details in the email.</p>
   </section>
 
 <style>
@@ -542,7 +545,7 @@ const render=(r,label)=>{
   $('#verdict').className='verdict '+v[0];$('#vlab').textContent=v[1];$('#pct').textContent=r.score;
   $('#vsub').textContent=(label?label+'. ':'')+'Subject: '+(r.subject||'(none)');
   $('#gauge').style.setProperty('--p',r.score);$('#gauge').setAttribute('aria-label','Legitimacy '+r.score+' percent');
-  $('#why').innerHTML=r.why.map(t=>'<li>'+esc(t)+'</li>').join('');$('#conf').textContent=r.conf;
+  $('#why').innerHTML=r.why.map(t=>'<li>'+esc(t)+'</li>').join('');$('#conf').textContent=r.conf;$('#caveat').hidden=false;
   const c={fail:0,warn:0,pass:0};r.rows.forEach(x=>{if(x.st in c)c[x.st]++});
   $('#tally').textContent=c.fail+' failed, '+c.warn+' warning'+(c.warn===1?'':'s')+', '+c.pass+' passed. Failures weigh the most in the score.';
   const gs=[...new Set(r.rows.map(x=>x.g))];
