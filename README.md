@@ -24,7 +24,7 @@ Working IT support at a managed service provider, I regularly get asked "is this
 
 The score starts at 100 and each finding subtracts points weighted by severity:
 
-- **75–100%**: looks legitimate
+- **75–100%**: seems legit, no red flags found
 - **45–74%**: suspicious, verify before acting
 - **0–44%**: likely phishing or malicious
 
