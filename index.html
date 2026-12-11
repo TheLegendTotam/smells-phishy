@@ -382,7 +382,7 @@ const analyze=async(raw,opts={})=>{
 
   if(!rt.a)add(G2,'Reply-To','pass','Replies go back to the sender.');
   else if(rt.org===from.org)add(G2,'Reply-To','pass','Replies go to the sender\'s own domain.');
-  else{const fr=FREE.has(rt.org)&&!FREE.has(from.org);add(G2,'Reply-To',fr?'fail':'warn','Replies would go to '+rt.a+', not to '+(from.dom||'the sender')+(fr?', and that is a free webmail account.':'.'),fr?22:12)}
+  else{const fr=FREE.has(rt.org)&&!FREE.has(from.org);add(G2,'Reply-To',fr?'fail':'warn','Replies would go to '+rt.a+', not to '+(FREE.has(from.org)?from.a:(from.dom||'the sender'))+(fr?', and that is a free webmail account.':'.'),fr?22:12)}
   if(rp.a&&from.org)add(G2,'Return-Path',rp.org===from.org?'pass':'info',rp.org===from.org?'Bounces go to the sender\'s own domain.':'Bounces go to '+rp.dom+'. Normal for mailing services, worth a look if other checks fail.');
   if(/^\s*re\s*:/i.test(subject))add(G2,'Reply thread',(msg.get('in-reply-to')||msg.get('references'))?'pass':'warn',(msg.get('in-reply-to')||msg.get('references'))?'Part of a real conversation thread.':'Subject starts with RE: but the message isn\'t part of any thread. Scammers fake replies to look familiar.',(msg.get('in-reply-to')||msg.get('references'))?0:8);
   const fwd=!inner&&/(-{3,}\s*forwarded message|begin forwarded message:|^from:.*\n(sent|date):)/im.test(body);
@@ -394,7 +394,7 @@ const analyze=async(raw,opts={})=>{
     add(G3,'Links match their text',mm.length?'fail':'pass',mm.length?mm.slice(0,2).map(l=>l.fl.find(f=>f[3]==='match')[1]+'.').join(' '):'No link shows one address while going to another.',mm.length?Math.min(30,20+5*(mm.length-1)):0);
     const kinds={};for(const l of links)for(const f of l.fl)if(f[3]==='dest'){kinds[f[1]]=kinds[f[1]]||{n:0,st:f[0],pen:f[2]};kinds[f[1]].n++}
     const ks=Object.entries(kinds);
-    add(G3,'Link destinations',ks.some(([,v])=>v.st==='fail')?'fail':ks.length?'warn':'pass',ks.length?ks.map(([t,v])=>t+(v.n>1?' ('+v.n+' links)':'')).join('. ')+'.':'All '+links.length+' link'+(links.length>1?'s go':' goes')+' to ordinary named sites.',Math.min(35,ks.reduce((a,[,v])=>a+v.pen,0)))}
+    add(G3,'Link destinations',ks.some(([,v])=>v.st==='fail')?'fail':ks.length?'warn':'pass',ks.length?ks.map(([t,v])=>t+(v.n>1?' ('+v.n+' links)':'')).join('. ')+'.':(links.length===1?'The link goes':links.length===2?'Both links go':'All '+links.length+' links go')+' to ordinary named sites.',Math.min(35,ks.reduce((a,[,v])=>a+v.pen,0)))}
 
   // attachments
   const atts=[];for(const l of ls)if(isAtt(l)&&l!==wrapped)atts.push(await inspect(l));
@@ -407,6 +407,12 @@ const analyze=async(raw,opts={})=>{
   // wording
   const txt=subject+'\n'+body;const wh=[];for(const [t,re,p] of W){const m=txt.match(re);if(m)wh.push({t,p,q:m[0].trim()})}
   add(G5,'Pressure and requests',!wh.length?'pass':wh.length===1?'warn':'fail',!wh.length?'Nothing pushy or unusual in the wording.':wh.map(w=>w.t+' ("'+w.q+'")').join('; ')+'.',Math.min(28,wh.reduce((a,w)=>a+w.p,0)));
+
+  // business role sending from free webmail (invoice / payroll fraud)
+  const ROLE=/\b(accounts? (payable|receivable)|a\/?p|a\/?r|billing|invoic(e|es|ing)|payroll|finance|accounting|treasury|remittance|procurement|purchasing|human resources|hr|it (support|help ?desk)|help ?desk|service ?desk)\b/i;
+  if(from.a&&!nb&&FREE.has(from.org)&&ROLE.test((from.name||'')+' '+from.a.split('@')[0].replace(/[._-]+/g,' '))){
+    const pay=wh.some(w=>/^money/.test(w.t));
+    add(G2,'Business sender',pay?'fail':'warn','Presents itself as a company department ('+(from.name||from.a)+') but sends from a personal '+from.dom+' account. Real billing, payroll and support teams use their company\'s own domain.'+(pay?' Paired with a request about payments or bank details, this is a classic invoice scam.':''),pay?22:10)}
 
   // score
   const pen=rows.reduce((a,r)=>a+r.pen,0);let score=Math.round(Math.max(2,Math.min(98,100-pen)));let conf='';
