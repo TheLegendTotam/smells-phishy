@@ -15,7 +15,7 @@ Working IT support at a managed service provider, I regularly get asked "is this
 | Area | Checks |
 |---|---|
 | **Sender authentication** | SPF, DKIM and DMARC results from the `Authentication-Results` header; Microsoft 365 composite auth; spam-filter verdicts |
-| **Sender identity** | Display-name brand impersonation (e.g. "Microsoft 365" from a random domain), lookalike/typosquat domains (`rnicrosoft`, `paypa1`), punycode domains, Reply-To redirection to free webmail, fake "RE:" threads |
+| **Sender identity** | Display-name brand impersonation (e.g. "Microsoft 365" from a random domain), lookalike/typosquat domains (`rnicrosoft`, `paypa1`), punycode domains, Reply-To redirection to free webmail, company departments (billing, payroll, HR, help desk) sending from personal webmail, fake "RE:" threads |
 | **Links** | Link text that shows one address but goes to another, raw IP links, URL shorteners, free hosting often used for phishing, direct file downloads, unencrypted HTTP. Unwraps Microsoft Safe Links and Google redirects |
 | **Attachments** | Risky file types, double extensions (`invoice.pdf.html`), files whose contents don't match their name (file signature check), Office macros, password-protected archives, HTML attachments with sign-in forms, PDFs with JavaScript. Shows the SHA-256 hash with a VirusTotal lookup link (hash only, never the file) |
 | **Wording** | Urgency, credential requests, bank-detail changes, gift cards, generic greetings, CEO-fraud style "quick favor" asks |
@@ -47,6 +47,12 @@ Tip: don't double-click a saved suspicious `.eml`. That opens it in your mail ap
 - A custom MIME parser decodes headers, multipart bodies, base64 and quoted-printable content.
 - Attachments are inspected as raw bytes (file signatures, ZIP directory entries, PDF keywords) and never opened or executed.
 - Outlook `.msg` files are read with the open-source [msgreader](https://github.com/HiraokaHyperTools/msgreader) library (pinned version), then converted to standard `.eml` format so the same checks apply. Includes a small decompressor for Outlook's compressed-RTF bodies.
+
+## Testing
+
+- **Built-in samples:** the page includes three sample emails (phishing, suspicious, clean) that exercise every check, including SPF/DKIM/DMARC.
+- **Outlook `.msg`:** tested with sample files from the msgreader project's [test folder](https://github.com/HiraokaHyperTools/msgreader/tree/master/test) (`Simple.msg`, `htmlLink.msg`, `attachmentFiles.msg`, `Attach sample eml received.msg`, `msgInMsg.msg`). All opened and were analyzed without errors, including attachments and an email nested inside an email. These samples have no authentication results, so they all score at the 72% cap. A real `.msg` received from the internet hasn't been tested yet.
+- Sample `.eml` and `.msg` files are kept out of the repository by `.gitignore`.
 
 ## Limitations
 
