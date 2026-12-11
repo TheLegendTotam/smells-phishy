@@ -4,7 +4,7 @@
 
 A browser-based tool that checks whether an email is likely legitimate or phishing. Drop in a saved email (`.eml` or Outlook `.msg`) and it returns a **legitimacy score from 0 to 100%** on a red-to-green bar, plus a checklist explaining every result.
 
-**Privacy by design:** all analysis runs locally in your browser. No email content is uploaded or sent anywhere.
+**Privacy by design:** all analysis runs locally in your browser. No email content is uploaded or sent anywhere. No cookies, analytics or tracking, and fonts are self-hosted, so opening the page doesn't contact Google or any other third party.
 
 ## Why I built it
 
@@ -46,7 +46,9 @@ Tip: don't double-click a saved suspicious `.eml`. That opens it in your mail ap
 - Plain HTML, CSS and JavaScript in a single `index.html`. No build step, no server.
 - A custom MIME parser decodes headers, multipart bodies, base64 and quoted-printable content.
 - Attachments are inspected as raw bytes (file signatures, ZIP directory entries, PDF keywords) and never opened or executed.
-- Outlook `.msg` files are read with the open-source [msgreader](https://github.com/HiraokaHyperTools/msgreader) library (pinned version), then converted to standard `.eml` format so the same checks apply. Includes a small decompressor for Outlook's compressed-RTF bodies.
+- Outlook `.msg` files are read with the open-source [msgreader](https://github.com/HiraokaHyperTools/msgreader) library (pinned version), then converted to standard `.eml` format so the same checks apply. Includes a small decompressor for Outlook's compressed-RTF bodies. The library is downloaded from jsDelivr only when you open a `.msg` file; the email itself never leaves the browser.
+- A Content-Security-Policy limits the page to its own files plus that one library, and blocks it from sending data anywhere. It's a safety net in case a malicious email ever slipped something past the HTML escaping.
+- Fonts ([Inter](https://github.com/rsms/inter) and [Space Grotesk](https://github.com/floriankarsten/space-grotesk), via [Fontsource](https://fontsource.org)) are self-hosted in `fonts/` under the SIL Open Font License; license files are included alongside them.
 
 ## Testing
 
