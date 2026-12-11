@@ -14,11 +14,12 @@ Working IT support at a managed service provider, I regularly get asked "is this
 
 | Area | Checks |
 |---|---|
-| **Sender authentication** | SPF, DKIM and DMARC results from the `Authentication-Results` header; Microsoft 365 composite auth; spam-filter verdicts |
-| **Sender identity** | Display-name brand impersonation (e.g. "Microsoft 365" from a random domain), lookalike/typosquat domains (`rnicrosoft`, `paypa1`), punycode domains, Reply-To redirection to free webmail, company departments (billing, payroll, HR, help desk) sending from personal webmail, fake "RE:" threads |
-| **Links** | Link text that shows one address but goes to another, raw IP links, URL shorteners, free hosting often used for phishing, direct file downloads, unencrypted HTTP. Unwraps Microsoft Safe Links and Google redirects |
+| **Sender authentication** | SPF, DKIM and DMARC results from the `Authentication-Results` header, and whether a passing SPF or DKIM result is actually for the From address's domain (alignment); Microsoft 365 composite auth; spam-filter verdicts |
+| **Sender identity** | Display-name brand impersonation (e.g. "Microsoft 365" from a random domain), lookalike/typosquat domains (`rnicrosoft`, `paypa1`), punycode domains, made-up domain endings (checked against the IANA list), a display name that is your own username, mail addressed to someone else (you got a hidden copy), Reply-To redirection to free webmail, company departments (billing, payroll, HR, help desk) sending from personal webmail, fake "RE:" threads |
+| **Links** | Link text that shows one address but goes to another, raw IP links, URL shorteners, free hosting often used for phishing, web pages stored in cloud storage buckets, sites with made-up domain endings, direct file downloads, unencrypted HTTP. Unwraps Microsoft Safe Links and Google redirects |
 | **Attachments** | Risky file types, double extensions (`invoice.pdf.html`), files whose contents don't match their name (file signature check), Office macros, password-protected archives, HTML attachments with sign-in forms, PDFs with JavaScript. Shows the SHA-256 hash with a VirusTotal lookup link (hash only, never the file) |
-| **Wording** | Urgency, credential requests, bank-detail changes, gift cards, generic greetings, CEO-fraud style "quick favor" asks |
+| **Wording** | Urgency, credential requests, bank-detail changes, gift cards, generic greetings, CEO-fraud style "quick favor" asks, "storage full" and "payment failed" scares |
+| **How it was built** | Made-up encodings and other deliberately broken structure that spam uses to slip past filters |
 
 ### Email preview
 
